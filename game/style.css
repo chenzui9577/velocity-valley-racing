@@ -1,0 +1,50 @@
+/* Neon Valley Grand Prix — visual theme: dusk-neon palette, glass HUD panels, unified typography for every screen. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #07040f; }
+body {
+  font-family: "Avenir Next", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #f4efff; display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+#stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16/9; background: #0b0620; box-shadow: 0 0 90px rgba(140,60,255,.35); }
+#game-canvas { width: 100%; height: 100%; display: block; }
+.hidden { display: none !important; }
+
+/* ---------- HUD ---------- */
+#hud { position: absolute; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+#hud-left { position: absolute; top: 14px; left: 16px; background: rgba(10,6,28,.55); border: 1px solid rgba(150,120,255,.35); border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(3px); }
+#hud-lap { font-size: 22px; font-weight: 800; letter-spacing: .06em; color: #ffd166; }
+#hud-pos { font-size: 17px; font-weight: 700; color: #7df9ff; margin-top: 2px; }
+#hud-time { font-size: 14px; color: #cfc6ff; margin-top: 2px; }
+#hud-right { position: absolute; top: 14px; right: 16px; text-align: right; background: rgba(10,6,28,.55); border: 1px solid rgba(150,120,255,.35); border-radius: 12px; padding: 8px 14px 10px; }
+#hud-speed { font-size: 46px; font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 0 18px rgba(255,80,200,.8); }
+#hud-speed-unit { font-size: 12px; letter-spacing: .3em; color: #ffb3ec; }
+#hud-nitro { margin-top: 8px; width: 150px; height: 14px; border-radius: 7px; background: rgba(255,255,255,.14); position: relative; overflow: hidden; margin-left: auto; }
+#nitro-fill { height: 100%; width: 60%; background: linear-gradient(90deg,#22d3ee,#e879f9); border-radius: 7px; }
+#hud-nitro span { position: absolute; inset: 0; font-size: 9px; letter-spacing: .18em; text-align: center; line-height: 14px; color: #fff; }
+#hud-best { font-size: 12px; color: #cfc6ff; margin-top: 6px; }
+#hud-msg { position: absolute; top: 18%; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 900; letter-spacing: .08em; color: #ffd166; text-shadow: 0 3px 22px rgba(0,0,0,.7); }
+#minimap { position: absolute; left: 16px; bottom: 14px; background: rgba(10,6,28,.45); border: 1px solid rgba(150,120,255,.3); border-radius: 12px; }
+
+/* ---------- Screens ---------- */
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; background: linear-gradient(180deg, rgba(9,4,24,.55), rgba(9,4,24,.82)); padding: 24px; }
+.screen.transparent { background: transparent; }
+.kicker { font-size: 13px; letter-spacing: .34em; color: #7df9ff; font-weight: 700; }
+h1 { font-size: 74px; line-height: 1.02; font-weight: 900; background: linear-gradient(180deg,#fff,#ffb3ec 55%,#e879f9); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 6px 26px rgba(232,121,249,.35)); }
+h2 { font-size: 38px; font-weight: 900; }
+.tagline { font-size: 17px; line-height: 1.65; color: #e9e2ff; }
+.tagline .en { color: #a99bdc; font-size: 14px; }
+.big-btn { pointer-events: auto; cursor: pointer; border: none; border-radius: 999px; padding: 15px 42px; font-size: 19px; font-weight: 900; letter-spacing: .05em; color: #1b0730; background: linear-gradient(90deg,#ffd166,#ff7ad9); box-shadow: 0 10px 34px rgba(255,122,217,.45); transition: transform .12s ease, box-shadow .12s ease; }
+.big-btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 14px 40px rgba(255,122,217,.6); }
+.ghost-btn { cursor: pointer; border-radius: 999px; padding: 11px 30px; font-size: 15px; font-weight: 700; color: #e9e2ff; background: transparent; border: 1px solid rgba(200,180,255,.6); }
+.controls-card { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 640px; }
+.controls-card span { font-size: 13px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); padding: 6px 12px; border-radius: 999px; color: #ddd3ff; }
+.foot { font-size: 12px; color: #8f83bd; }
+.brief-list { list-style: none; text-align: left; max-width: 620px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.55; color: #eee8ff; background: rgba(12,7,32,.6); border: 1px solid rgba(150,120,255,.3); border-radius: 16px; padding: 18px 22px; }
+#count-num { font-size: 150px; font-weight: 900; color: #ffd166; text-shadow: 0 0 60px rgba(255,209,102,.8), 0 8px 30px rgba(0,0,0,.6); }
+#count-sub { font-size: 20px; letter-spacing: .3em; font-weight: 700; }
+#finish-grade { font-size: 92px; font-weight: 900; color: #ffd166; line-height: 1; text-shadow: 0 0 44px rgba(255,209,102,.75); }
+#finish-comment { font-size: 17px; color: #e9e2ff; }
+#finish-table { border-collapse: collapse; font-size: 15px; min-width: 340px; }
+#finish-table td, #finish-table th { padding: 6px 16px; border-bottom: 1px solid rgba(255,255,255,.14); text-align: left; }
+#finish-table tr.me td { color: #ffd166; font-weight: 800; }

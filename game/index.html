@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- Neon Valley Grand Prix — page shell: canvas stage, HUD overlays, menus, briefing, countdown and results screens. -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>霓虹谷大奖赛 · Neon Valley Grand Prix</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game-canvas" width="960" height="540"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="hud-left">
+      <div id="hud-lap">LAP 1/3</div>
+      <div id="hud-pos">POS 6/8</div>
+      <div id="hud-time">00:00.0</div>
+    </div>
+    <div id="hud-right">
+      <div id="hud-speed">0</div>
+      <div id="hud-speed-unit">km/h</div>
+      <div id="hud-nitro"><div id="nitro-fill"></div><span>NITRO · SHIFT</span></div>
+      <div id="hud-best">BEST --:--.-</div>
+    </div>
+    <div id="hud-msg"></div>
+    <canvas id="minimap" width="150" height="150"></canvas>
+  </div>
+
+  <div id="screen-menu" class="screen">
+    <div class="kicker">NEON VALLEY · NIGHT CIRCUIT · 霓虹谷夜赛</div>
+    <h1>霓虹谷<br>大奖赛</h1>
+    <p class="tagline">三轮正赛 · 八车同场 · 在山谷的霓虹里，把油门踩到底。<br>
+    <span class="en">Three laps. Eight cars. One glowing valley at dusk.</span></p>
+    <button id="btn-start" class="big-btn">开始比赛 · START RACE</button>
+    <div class="controls-card">
+      <span>↑ / W 加速</span><span>↓ / S 刹车</span><span>← → / A D 转向</span>
+      <span>SHIFT 氮气</span><span>空格 漂移</span><span>P 暂停</span><span>点按赛道两侧也可转向</span>
+    </div>
+    <p class="foot">最佳成绩保存在本机 · Best lap is kept on this device only.</p>
+  </div>
+
+  <div id="screen-brief" class="screen hidden">
+    <div class="kicker">RACE BRIEFING · 赛事简报</div>
+    <h2>今晚的山谷，有风也有弯</h2>
+    <ul class="brief-list">
+      <li>🏁 <b>赛道</b>：樱花直道 → 发夹弯 → 隧道口爬坡 → 霓虹下坡，刹车点提前一拍。</li>
+      <li>💨 <b>氮气</b>：攒满一格再用，直道末端点火最划算；弯里点火容易上墙。</li>
+      <li>🌀 <b>漂移</b>：长按空格过急弯，车尾甩起来时反打方向，速度掉得少。</li>
+      <li>🎯 <b>目标</b>：8 台车里冲进前三，评级 S 需要干净利落的超车。</li>
+    </ul>
+    <button id="btn-grid" class="big-btn">上发车格 · TO THE GRID</button>
+  </div>
+
+  <div id="screen-count" class="screen hidden transparent">
+    <div id="count-num">3</div>
+    <div id="count-sub">READY · 握紧方向盘</div>
+  </div>
+
+  <div id="screen-pause" class="screen hidden">
+    <h2>暂停 PAUSED</h2>
+    <button id="btn-resume" class="big-btn">继续 · RESUME</button>
+    <button id="btn-restart2" class="ghost-btn">重新开始 · RESTART</button>
+  </div>
+
+  <div id="screen-finish" class="screen hidden">
+    <div class="kicker">FINISH · 冲线</div>
+    <h2 id="finish-title">第 2 名</h2>
+    <div id="finish-grade">S</div>
+    <p id="finish-comment">漂亮的夜赛——弯心干净，出弯果断。</p>
+    <table id="finish-table"></table>
+    <button id="btn-again" class="big-btn">再来一局 · RACE AGAIN</button>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
