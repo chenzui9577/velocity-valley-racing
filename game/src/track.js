@@ -15,6 +15,7 @@ function addSegment(segments, curve, y) {
     sprites: [],
     cars: [],
     special: null,
+    banner: null,
   });
 }
 
@@ -38,8 +39,9 @@ function scatterScenery(segments) {
     if (i % 6 === 0) segments[i].sprites.push({ kind: 'lamp', offset: -2.6 - r });
     if (i % 6 === 3) segments[i].sprites.push({ kind: 'lamp', offset: 2.6 + r2 });
     if (r > 0.62) segments[i].sprites.push({ kind: r > 0.85 ? 'blossom' : 'pine', offset: (r > 0.5 ? 1 : -1) * (3.4 + r2 * 3) });
-    if (i % 47 === 20) segments[i].sprites.push({ kind: 'billboard', offset: -4.6, text: 'NEON VALLEY' });
-    if (i % 53 === 31) segments[i].sprites.push({ kind: 'billboard', offset: 4.6, text: '霓虹谷 · 加油' });
+    const boards = ['NEON VALLEY', '霓虹谷 · 加油', 'TURBO 茶饮', 'VALLEY GP 2026', '樱花轮胎 SAKURA TYRE', '夜跑俱乐部', 'DRIFT 茶屋', '星尘汽修'];
+    if (i % 47 === 20) segments[i].sprites.push({ kind: 'billboard', offset: -4.6, text: boards[(i / 47 | 0) % boards.length] });
+    if (i % 53 === 31) segments[i].sprites.push({ kind: 'billboard', offset: 4.6, text: boards[(i / 53 | 0) % boards.length] });
   }
 }
 
@@ -74,6 +76,9 @@ export function buildTrack() {
   // Mark the finish line segment.
   segments[0].special = 'finish';
   segments[1].special = 'finish';
+  // Section banners strung over the road at each named part of the circuit.
+  const banners = { 0: 'NEON VALLEY GP', 135: 'HAIRPIN · 发夹弯', 239: 'THE CLIMB · 爬坡', 349: 'NEON ESSES · 霓虹弯', 563: 'HOME STRAIGHT · 主直道' };
+  for (const idx of Object.keys(banners)) if (segments[idx]) segments[idx].banner = banners[idx];
   return { segments, trackLength: total * CFG.segmentLength, totalSegments: total };
 }
 

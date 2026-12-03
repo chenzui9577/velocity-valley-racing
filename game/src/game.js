@@ -43,6 +43,8 @@ export class Game {
     this.lastLapMs = null;
     this.collisions = 0;
     this.bumpCooldown = 0;
+    this.slipstream = false;
+    this.shake = 0;
     this.countdownStep = 0;
     this.countdownAt = 0;
     this.finished = false;
@@ -181,8 +183,23 @@ export class Game {
     const crossed = Math.floor((prevPosition + (this.speed * dt)) / 1); // placeholder, real check below
     void crossed;
     if (this.position < prevPosition && this.speed > 0) this.onLapLine(ts);
-    // Rivals.
-    for (const car of this.opponents) car.update(dt, this.raceTimeMs);
+    // Slipstream: tuck in behind a rival and the tow pulls you forward while nitro trickles back.
+    this.slipstream = false;
+    if (this.speed > 4200) {
+      const myProg = (this.lap - 1) * this.track.trackLength + this.position;
+      for (const car of this.opponents) {
+        let gap = car.totalProgress() - myProg;
+        if (gap > CFG.segmentLength * 1.5 && gap < CFG.segmentLength * 11 && Math.abs(car.offset - this.playerX) < 0.45) { this.slipstream = true; break; }
+      }
+    }
+    if (this.slipstream) {
+      this.speed = Math.min(topSpeed, this.speed + CFG.accel * 0.55 * dt);
+      this.nitro = Math.min(1, this.nitro + dt * 0.05);
+    }
+    this.shake = Math.max(0, this.shake - dt * 1.6);
+    // Rivals (with a gentle rubber-band so the pack stays a race, not a parade).
+    const playerProgress = (this.lap - 1) * this.track.trackLength + this.position;
+    for (const car of this.opponents) car.update(dt, this.raceTimeMs, playerProgress);
     if (this.demo) {
       // Showcase pacing: keep the two nearest rivals in frame ahead of the player.
       this.opponents.forEach((car, i) => {
@@ -250,6 +267,7 @@ export class Game {
         this.speed *= 0.82;
         this.playerX += (this.playerX < car.offset ? -0.16 : 0.16);
         this.collisions += 1;
+        this.shake = 0.55;
         this.bumpCooldown = 0.8;
         this.sound.thud();
         this.hud.showMessage('碰擦 · CONTACT', 700, ts);
@@ -300,6 +318,10 @@ export class Game {
       lap: this.lap,
       rank: this.positionRank || this.computePosition(),
       bestLapMs: this.bestLapMs,
+      braking: !!this.input.down,
+      slipstream: this.slipstream,
+      shake: this.shake || 0,
+      finished: this.finished,
     };
   }
 }

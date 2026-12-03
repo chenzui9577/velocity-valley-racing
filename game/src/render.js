@@ -35,13 +35,19 @@ export class Renderer {
     const sky = ctx.createLinearGradient(0, 0, 0, height * 0.62);
     sky.addColorStop(0, PALETTE.skyTop); sky.addColorStop(0.55, PALETTE.skyMid); sky.addColorStop(1, PALETTE.skyLow);
     ctx.fillStyle = sky; ctx.fillRect(0, 0, width, height);
-    // Stars in the upper sky.
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    for (let i = 0; i < 42; i++) {
+    // Stars in the upper sky, a few of them bright enough to twinkle.
+    for (let i = 0; i < 64; i++) {
       const sx = ((i * 173.3 + playerPercent * -900) % width + width) % width;
       const sy = (i * 37.7) % (height * 0.3);
-      if (sy < height * 0.28) ctx.fillRect(sx, sy, 2, 2);
+      if (sy >= height * 0.28) continue;
+      const tw = i % 9 === 0 ? 3 : 2;
+      ctx.fillStyle = i % 9 === 0 ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.6)';
+      ctx.fillRect(sx, sy, tw, tw);
     }
+    // Crescent moon opposite the sun.
+    const moonX = width * 0.16, moonY = height * 0.14;
+    ctx.fillStyle = 'rgba(240,244,255,0.9)'; ctx.beginPath(); ctx.arc(moonX, moonY, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = PALETTE.skyTop; ctx.beginPath(); ctx.arc(moonX + 8, moonY - 5, 14, 0, Math.PI * 2); ctx.fill();
     // Low sun disc.
     const sunX = width * 0.72, sunY = height * 0.4;
     const sunGrad = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 92);
@@ -50,10 +56,31 @@ export class Renderer {
     ctx.fillStyle = PALETTE.sunCore; ctx.beginPath(); ctx.arc(sunX, sunY, 34, 0, Math.PI * 2); ctx.fill();
     // Two mountain layers parallaxing with progress.
     this.drawRidge(PALETTE.mountainFar, height * 0.46, 26, playerPercent * -260, 0.6);
+    // Distant town on the valley floor: dark blocks with lit windows.
+    this.drawTown(playerPercent);
     this.drawRidge(PALETTE.mountainNear, height * 0.55, 40, playerPercent * -560, 1.4);
     // Valley floor.
     ctx.fillStyle = PALETTE.grassA; ctx.fillRect(0, height * 0.55, width, height * 0.45);
     void speedRatio;
+  }
+
+  drawTown(playerPercent) {
+    const { ctx, width, height } = this;
+    const baseY = height * 0.545;
+    const shift = playerPercent * -380;
+    ctx.fillStyle = '#1d1440';
+    for (let i = 0; i < 14; i++) {
+      const bw = 26 + (i * 53) % 40;
+      const bh = 14 + (i * 37) % 30;
+      const bx = ((i * 149 + shift) % (width + 80) + width + 80) % (width + 80) - 40;
+      ctx.fillRect(bx, baseY - bh, bw, bh);
+      // Lit windows, deterministic per building.
+      ctx.fillStyle = 'rgba(255,209,102,0.85)';
+      for (let wy = 0; wy < Math.floor(bh / 7); wy++) for (let wx = 0; wx < Math.floor(bw / 9); wx++) {
+        if ((i * 31 + wy * 7 + wx * 13) % 3 === 0) ctx.fillRect(bx + 3 + wx * 9, baseY - bh + 3 + wy * 7, 3, 4);
+      }
+      ctx.fillStyle = '#1d1440';
+    }
   }
 
   drawRidge(color, baseY, amp, shift, jag) {
@@ -67,6 +94,18 @@ export class Renderer {
   }
 
   render(state) {
+    const { ctx, width, height } = this;
+    if (state.shake > 0.02) {
+      ctx.save();
+      ctx.translate((Math.random() - 0.5) * state.shake * 14, (Math.random() - 0.5) * state.shake * 10);
+      this.renderScene(state);
+      ctx.restore();
+      return;
+    }
+    this.renderScene(state);
+  }
+
+  renderScene(state) {
     const { ctx, width, height } = this;
     const track = state.track;
     const segments = track.segments;
@@ -101,6 +140,7 @@ export class Renderer {
     // Sprites and rival cars, far to near.
     for (let n = visible.length - 1; n >= 0; n--) {
       const seg = visible[n];
+      if (seg.banner) this.drawBanner(seg);
       for (const spr of seg.sprites) this.drawRoadside(seg, spr);
     }
     this.drawRivals(state, visible);
@@ -151,11 +191,44 @@ export class Renderer {
       const l1 = p1.w / 28, l2 = p2.w / 28;
       polygon(ctx, p1.x - l1 / 2, p1.y, p1.x + l1 / 2, p1.y, p2.x + l2 / 2, p2.y, p2.x - l2 / 2, p2.y, PALETTE.lane);
     }
+    // Grandstands flank the start/finish straight.
+    if (seg.index <= 16 && p1.w > 26) {
+      for (const side of [-1, 1]) {
+        const baseX = p1.x + side * (p1.w + p1.w / 5.2 + p1.w * 0.62);
+        const rows = 4, rowH = Math.max(2, p1.w * 0.09), rowW = p1.w * 0.95;
+        for (let rI = 0; rI < rows; rI++) {
+          const yTop = p1.y - rowH * (rI + 1);
+          ctx.fillStyle = rI % 2 ? '#241547' : '#2d1a58';
+          ctx.fillRect(baseX - rowW / 2 + side * rI * rowH * 0.7, yTop, rowW, rowH);
+          // Crowd dots.
+          for (let d = 0; d < 7; d++) {
+            if ((seg.index * 13 + rI * 7 + d * 5) % 3 === 0) continue;
+            ctx.fillStyle = ['#ffd166', '#7df9ff', '#ff9ed2', '#e6e6f0'][(seg.index + rI + d) % 4];
+            ctx.fillRect(baseX - rowW / 2 + side * rI * rowH * 0.7 + 4 + d * (rowW - 8) / 7, yTop + rowH * 0.25, Math.max(1.5, rowH * 0.4), Math.max(1.5, rowH * 0.5));
+          }
+        }
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(baseX - rowW / 2 + side * rows * rowH * 0.7 - 2, p1.y - rowH * rows - Math.max(2, p1.w * 0.05), rowW + 4, Math.max(2, p1.w * 0.045));
+      }
+    }
     if (seg.fog < 0.55) {
       ctx.fillStyle = `rgba(36,20,72,${(0.55 - seg.fog) * 0.85})`;
       ctx.fillRect(0, p2.y, width, p1.y - p2.y);
     }
     void totalSegments;
+  }
+
+  drawBanner(seg) {
+    const { ctx } = this;
+    const p = seg.p1.screen; if (!p || p.scale <= 0 || p.w < 34 || p.w > 430) return;
+    const topY = p.y - p.w * 1.02, h = p.w * 0.3;
+    const xL = p.x - p.w * 1.32, xR = p.x + p.w * 1.32;
+    ctx.fillStyle = '#0e0a24';
+    ctx.fillRect(xL - 3, topY, 6, p.y - topY); ctx.fillRect(xR - 3, topY, 6, p.y - topY);
+    ctx.fillStyle = '#1b0730'; ctx.fillRect(xL, topY, xR - xL, h);
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.strokeRect(xL, topY, xR - xL, h);
+    ctx.fillStyle = '#ffe9fb'; ctx.font = `900 ${Math.max(9, h * 0.52)}px sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(seg.banner, p.x, topY + h * 0.68);
   }
 
   drawRoadside(seg, spr) {
@@ -211,6 +284,11 @@ export class Renderer {
 
   drawPlayerCar(cx, baseY, tilt, state) {
     const w = 190;
+    // Neon underglow pooling on the asphalt.
+    const { ctx: gctx } = this;
+    const glow = gctx.createRadialGradient(cx, baseY + 44, 8, cx, baseY + 44, 130);
+    glow.addColorStop(0, 'rgba(255,79,163,0.4)'); glow.addColorStop(1, 'rgba(255,79,163,0)');
+    gctx.fillStyle = glow; gctx.beginPath(); gctx.ellipse(cx, baseY + 44, 130, 24, 0, 0, Math.PI * 2); gctx.fill();
     if (state.nitroOn && state.speed > 500) {
       const { ctx } = this;
       const flick = 26 + Math.random() * 22;
@@ -221,6 +299,13 @@ export class Renderer {
       ctx.beginPath(); ctx.moveTo(cx + 30, baseY + 30); ctx.lineTo(cx + 58, baseY + 30); ctx.lineTo(cx + 44, baseY + 44 + flick + 26); ctx.closePath(); ctx.fill();
     }
     this.drawCarBody(cx, baseY + 46, w, '#ff4fa3', '#ffd166', '', true, tilt, state.drifting);
+    // Brake-light flare while braking.
+    if (state.braking) {
+      const { ctx } = this;
+      ctx.fillStyle = 'rgba(255,45,85,0.5)';
+      ctx.beginPath(); ctx.ellipse(cx - w * 0.3, baseY + 22, w * 0.17, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx + w * 0.3, baseY + 22, w * 0.17, 9, 0, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   drawCarBody(cx, groundY, w, color, accent, name, isPlayer, tilt, drifting) {
@@ -270,19 +355,45 @@ export class Renderer {
     }
   }
 
-  spawnDrift(state) {
-    if (state.drifting && state.speed > 3500 && Math.random() < 0.6) {
-      this.particles.push({ x: this.width / 2 + (Math.random() < 0.5 ? -82 : 82), y: this.height - 58, life: 1, size: 8 + Math.random() * 12 });
+  spawnParticles(state) {
+    const { width, height } = this;
+    if (state.drifting && state.speed > 3500 && Math.random() < 0.65) {
+      this.particles.push({ kind: 'smoke', x: width / 2 + state.steerVisual * 26 + (Math.random() < 0.5 ? -82 : 82), y: height - 58, vx: (Math.random() - 0.5) * 0.6, vy: -1.2, life: 1, size: 8 + Math.random() * 12 });
     }
+    // Cherry petals drift through the sakura sections (start and home straight).
+    const segIdx = Math.floor(state.position / CFG.segmentLength) % state.track.segments.length;
+    if ((segIdx < 200 || segIdx > 540) && Math.random() < 0.3) {
+      this.particles.push({ kind: 'petal', x: Math.random() * width, y: -8, vx: 0.4 + Math.random() * 0.5, vy: 0.7 + Math.random() * 0.8, life: 1, size: 3 + Math.random() * 3, rot: Math.random() * 3 });
+    }
+    // Confetti rains once the player has finished.
+    if (state.finished && Math.random() < 0.85) {
+      const colors = ['#ffd166', '#7df9ff', '#ff4fa3', '#e879f9', '#a7f3d0'];
+      this.particles.push({ kind: 'confetti', x: Math.random() * width, y: -8, vx: (Math.random() - 0.5) * 0.8, vy: 1.6 + Math.random() * 1.6, life: 1, size: 4 + Math.random() * 4, rot: Math.random() * 3, color: colors[(Math.random() * colors.length) | 0] });
+    }
+    if (this.particles.length > 260) this.particles.splice(0, this.particles.length - 260);
   }
   drawParticles(state) {
-    this.spawnDrift(state);
+    this.spawnParticles(state);
     const { ctx } = this;
     this.particles = this.particles.filter(p => p.life > 0);
     for (const p of this.particles) {
-      p.life -= 0.03; p.y -= 1.4; p.size += 0.7;
-      ctx.fillStyle = `rgba(235,235,245,${p.life * 0.32})`;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      if (p.kind === 'smoke') {
+        p.life -= 0.03; p.x += p.vx; p.y += p.vy; p.size += 0.7;
+        ctx.fillStyle = `rgba(235,235,245,${p.life * 0.32})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      } else if (p.kind === 'petal') {
+        p.x += p.vx + Math.sin(p.y / 26 + p.rot) * 0.7; p.y += p.vy; p.rot += 0.03;
+        if (p.y > this.height + 10) p.life = 0;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = 'rgba(255,158,210,0.85)'; ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+        ctx.restore();
+      } else {
+        p.x += p.vx + Math.sin(p.y / 20 + p.rot) * 0.9; p.y += p.vy; p.rot += 0.06;
+        if (p.y > this.height + 10) p.life = 0;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        ctx.restore();
+      }
     }
   }
 }

@@ -25,7 +25,9 @@ export class Hud {
     this.speedEl.textContent = String(kmh);
     this.bestEl.textContent = 'BEST ' + formatTime(state.bestLapMs);
     this.nitroFill.style.width = Math.round(state.nitro * 100) + '%';
-    if (now > this.msgUntil) this.msgEl.textContent = '';
+    if (now > this.msgUntil) {
+      this.msgEl.textContent = state.slipstream ? 'SLIPSTREAM · 尾流加速' : (state.drifting ? 'DRIFT · 漂移蓄氮' : '');
+    }
     this.drawMinimap(state);
   }
   drawMinimap(state) {

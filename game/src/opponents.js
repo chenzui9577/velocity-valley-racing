@@ -24,13 +24,20 @@ export class Opponent {
     this.offset = (gridIndex % 2 === 0 ? -0.45 : 0.45);
     this.speed = 0; this.laps = 0; this.finished = false; this.finishTime = null;
   }
-  update(dt, raceTimeMs) {
+  update(dt, raceTimeMs, playerProgress) {
     if (this.finished) return;
     const seg = this.track.segments[Math.floor(this.z / CFG.segmentLength) % this.track.segments.length];
     const curve = seg ? seg.curve : 0;
     // Target speed drops in sharp corners, scaled by driver skill.
     const cornerFactor = Math.max(0.42, 1 - Math.abs(curve) * 0.16 * (1.15 - this.skill * 0.3));
-    const topSpeed = CFG.maxSpeed * (0.9 + this.skill * 0.13);
+    // Gentle rubber-band around the player: stragglers hurry, runaways ease off.
+    let band = 1;
+    if (typeof playerProgress === 'number') {
+      const diff = playerProgress - this.totalProgress();
+      if (diff > this.track.trackLength * 0.22) band = 1.06;
+      else if (diff < -this.track.trackLength * 0.22) band = 0.95;
+    }
+    const topSpeed = CFG.maxSpeed * (0.9 + this.skill * 0.13) * band;
     const target = topSpeed * cornerFactor * this.aggression > topSpeed ? topSpeed : topSpeed * cornerFactor;
     const wanted = Math.min(topSpeed, target * (0.97 + 0.05 * Math.sin(raceTimeMs / 1900 + this.wobbleSeed * 9)));
     if (this.speed < wanted) this.speed = Math.min(wanted, this.speed + CFG.accel * 0.82 * dt);
